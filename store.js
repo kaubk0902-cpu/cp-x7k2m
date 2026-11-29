@@ -24,6 +24,9 @@
       if (Array.isArray(r.prices)) return r.prices.length <= 6 && r.prices.every(function (p) { return isNum(p) && p >= 0; });
       return isNum(r.order) && r.order >= 0; // Ver.1.3 の旧形式
     }))) return '空室料金表';
+    if (d.vcart !== undefined && (!Array.isArray(d.vcart) || !d.vcart.every(function (c) {
+      return c && isNum(c.id) && isNum(c.qty) && c.qty >= 1 && isNum(c.pi) && c.pi >= 0 && (c.o === null || c.o === undefined || (isNum(c.o) && c.o >= 0));
+    }))) return '料金計算の選択';
     if (d.lists !== undefined) {
       if (!isObj(d.lists)) return 'チェックリスト';
       for (var id in d.lists) if (!Array.isArray(d.lists[id]) || !d.lists[id].every(function (t) { return typeof t === 'string'; })) return 'チェックリスト';

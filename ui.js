@@ -16,6 +16,8 @@
     if (k.indexOf('p:') === 0) return s().plan[+k.slice(2)];
     if (k.indexOf('vp:') === 0) { var a = k.split(':'); return CP.vrow(+a[1]).prices[+a[2]]; } // 料金表 受注価格 vp:行ID:番号
     if (k.indexOf('vc:') === 0) return CP.vrow(+k.slice(3)).out;                                // 料金表 外注
+    if (k.indexOf('vq:') === 0) return CP.vcartEntry(+k.slice(3)).qty;                        // 料金計算 数量
+    if (k.indexOf('vu:') === 0) { var id = +k.slice(3); return CP.vunit(CP.vcartEntry(id), CP.vrow(id)); } // 料金計算 単価
     return s()[k];
   };
   CP.set = function (k, v) {
@@ -24,6 +26,8 @@
     else if (k.indexOf('p:') === 0) s().plan[+k.slice(2)] = v;
     else if (k.indexOf('vp:') === 0) { var a = k.split(':'); CP.vrow(+a[1]).prices[+a[2]] = v; }
     else if (k.indexOf('vc:') === 0) CP.vrow(+k.slice(3)).out = v;
+    else if (k.indexOf('vq:') === 0) CP.vcartEntry(+k.slice(3)).qty = v;
+    else if (k.indexOf('vu:') === 0) CP.vcartEntry(+k.slice(3)).o = v;
     else s()[k] = v;
   };
 

@@ -57,6 +57,22 @@
     rename: function (k) { var m = s().menu[+k], n = prompt('新しいメニュー名', m.name); if (n && n.trim()) m.name = n.trim(); },
     delete: function (k) { if (!confirm('追加メニューを削除しますか？（メモも削除されます）')) return 'nosave'; CP.snapshot('メニュー削除前'); delete s().extra[s().menu[+k].id]; s().menu.splice(+k, 1); },
     add: function () { var n = document.querySelector('#newname').value.trim(); if (n) s().menu.push({ id: Date.now(), name: n, visible: true }); },
+    // 空室清掃 料金計算（項目を押して合計）
+    vpick: function (k) {
+      var l = s().vcart, i = -1; l.forEach(function (c, n) { if (c.id === +k) i = n; });
+      if (i >= 0) l.splice(i, 1); else l.push({ id: +k, qty: 1, pi: 0, o: null });
+    },
+    vsel: function (k, i) { var c = CP.vcartEntry(+k); c.pi = +i; c.o = null; },
+    vuclear: function (k) { CP.vcartEntry(+k).o = null; },
+    vcartclear: function () {
+      if (!s().vcart.length && !s().vextra) return 'nosave';
+      if (!confirm('選んだ項目をすべて解除しますか？')) return 'nosave';
+      s().vcart = []; s().vextra = 0;
+    },
+    vtoprofit: function () {
+      var t = CP.vquote().total; if (t <= 0) { alert('合計が0円です。項目を選んでください。'); return 'nosave'; }
+      s().vacant = Math.round(t); CP.pendingJump = 'vcalc';
+    },
     // 料金表（空室清掃・新築）
     vedit: function (k) { CP.ui.vedit = CP.ui.vedit === +k ? null : +k; },
     vadd: function (g) {
@@ -65,7 +81,7 @@
       s().vrates.push({ id: id, g: g, name: n, unit: '', prices: [0], labels: [''], from: false, ask: false, plus: false, note: '', out: 0, draft: false });
       CP.ui.vedit = id;
     },
-    vdel: function (k) { if (!confirm('この項目を削除しますか？')) return 'nosave'; CP.snapshot('料金表の項目削除前'); s().vrates = s().vrates.filter(function (r) { return r.id !== +k; }); if (CP.ui.vedit === +k) CP.ui.vedit = null; },
+    vdel: function (k) { if (!confirm('この項目を削除しますか？')) return 'nosave'; CP.snapshot('料金表の項目削除前'); s().vrates = s().vrates.filter(function (r) { return r.id !== +k; }); s().vcart = s().vcart.filter(function (c) { return c.id !== +k; }); if (CP.ui.vedit === +k) CP.ui.vedit = null; },
     vmove: function (k, v) { // 同じ料金表の中で並べ替え
       var l = s().vrates, r = CP.vrow(+k), i = l.indexOf(r), d = +v, j = i + d;
       while (j >= 0 && j < l.length && l[j].g !== r.g) j += d;
@@ -90,6 +106,7 @@
       var defs = CP.clone(CP.VRATES_DEFAULT).filter(function (r) { return r.g === g; });
       var all = keep.concat(defs), seen = {}; all.forEach(function (r) { while (seen[r.id]) r.id = CP.nextVid(all); seen[r.id] = 1; });
       s().vrates = all; CP.ui.vedit = null;
+      s().vcart = s().vcart.filter(function (c) { return !!CP.vrow(c.id); });
     },
     // チェックリスト編集
     lmove: function (k, v) { var l = editableList(), i = +k, j = i + +v; if (j < 0 || j >= l.length) return; var t = l[i]; l[i] = l[j]; l[j] = t; remapChecks(CP.ui.list, function (x) { return x === i ? j : x === j ? i : x; }); },
@@ -131,7 +148,7 @@
         annual: S.actual.map(function (x, i) { return (i + 1) + '月 ' + x + '万円'; }).join('\n'),
         quote: '共用部見積もり\n面積 ' + S.area + '㎡\n税別 ' + yen(CP.quote()) + '\n税込 ' + yen(CP.quote() * 1.1),
         profit: ptext(S.order, CP.payout()), rates: CP.RATE_NAMES.map(function (n, i) { return n + ' ' + yen(S.rates[i]); }).join('\n'),
-        vacant: ptext(S.vacant, S.vcost), ac: ptext(S.units * S.ac, S.units * S.acost), build: ptext(S.barea * S.build, S.barea * S.bcost)
+        vacant: ptext(S.vacant, S.vcost), vquote: CP.vquoteText(), ac: ptext(S.units * S.ac, S.units * S.acost), build: ptext(S.barea * S.build, S.barea * S.bcost)
       };
       try { await navigator.clipboard.writeText(t[k]); alert('コピーしました'); } catch (e) { prompt('コピーしてください', t[k]); }
       return 'nosave';

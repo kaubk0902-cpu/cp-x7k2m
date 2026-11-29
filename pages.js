@@ -139,9 +139,59 @@
     }));
   };
 
+  // ---- 空室清掃 料金計算（項目ボタンを押して合計を出す）----
+  CP.vquoteHtml = function () {
+    var S = s(), q = CP.vquote(), sel = {};
+    S.vcart.forEach(function (c) { sel[c.id] = true; });
+    var mark = (q.atLeast || q.ask) ? '〜' : '';
+    var flags = [];
+    if (q.atLeast) flags.push('「〜」の項目を含むため、最低金額です');
+    if (q.ask) flags.push('「ASK」の項目は別途見積もりです');
+    if (q.unset) flags.push('金額が未確定の項目があります');
+    var head = result('合計（税別）', yen(q.total) + mark, 'sticky') +
+      '<p>税込 ' + yen(q.total * 1.1) + mark + (flags.length ? '<br><span class="note">' + flags.join('<br>') + '</span>' : '') + '</p>';
+    var picker = [['base', '基本料金'], ['option', 'オプション']].map(function (g) {
+      return '<h4>' + g[1] + '（押すと選択、もう一度押すと解除）</h4><div class="pick">' +
+        S.vrates.filter(function (r) { return r.g === g[0]; }).map(function (r) {
+          return b(vname(r) + '<small class="pp">' + CP.vpriceText(r) + '</small>', 'vpick|' + r.id, false, sel[r.id] ? 'on' : '');
+        }).join('') + '</div>';
+    }).join('');
+    var lines = q.lines.map(function (l) {
+      var r = l.row, c = l.c;
+      var h = '<div class="vline"><h4>' + vname(r) + (c.o != null ? ' <span class="tag">単価変更</span>' : '') + '</h4>';
+      if (r.prices.length > 1) {
+        h += '<div class="pick">' + r.prices.map(function (p, i) {
+          var lb = (r.labels && r.labels[i]) ? esc(r.labels[i]) : '価格' + (i + 1);
+          return b(lb + '<small class="pp">' + (p ? yen(p) : '未確定') + '</small>', 'vsel|' + r.id + '|' + i, false, (c.o == null && c.pi === i) ? 'on' : '');
+        }).join('') + '</div>';
+      }
+      var z = vstep(l.unit);
+      h += step('vu:' + r.id, '単価（この見積もりだけ変更できます）', z[0], z[1], '円');
+      if (c.o != null) h += '<div class="mbtns">' + b('料金表の価格に戻す', 'vuclear|' + r.id) + '</div>';
+      h += step('vq:' + r.id, '数量' + (r.unit ? '（' + esc(r.unit) + '単位）' : ''), 1, 5, '', 1, 99);
+      h += '<p>小計 <b>' + (l.unit ? yen(l.amount) + (r.from && c.o == null ? '〜' : '') : '金額未確定') + '</b>' + (r.note ? '<br><span class="note">※' + esc(r.note) + '</span>' : '') + '</p>';
+      return h + '</div>';
+    }).join('');
+    return head + picker +
+      (lines ? '<h4>選んだ項目</h4>' + lines : '<p class="note">項目を押すと、ここに内訳が出ます。</p>') +
+      step('vextra', '値引き・追加調整（−は値引き）', 1000, 5000, '円', -1000000, 1000000) +
+      b('利益計算に反映', 'vtoprofit', true) + b('料金計算をコピー', 'copy|vquote', true) + b('選択をすべて解除', 'vcartclear', true);
+  };
+
+  CP.vquoteText = function () {
+    var q = CP.vquote(), mark = (q.atLeast || q.ask) ? '〜' : '';
+    var L = q.lines.map(function (l) {
+      var r = l.row;
+      return r.name + (r.unit ? '（' + r.unit + '）' : '') + ' ' + (l.unit ? yen(l.unit) : '金額未確定') + (l.c.qty > 1 ? ' ×' + l.c.qty : '') + (l.unit ? ' = ' + yen(l.amount) : '');
+    });
+    if (s().vextra) L.push('調整 ' + yen(s().vextra));
+    return '空室清掃 料金計算\n' + L.join('\n') + '\n合計（税別）' + yen(q.total) + mark + '\n税込 ' + yen(q.total * 1.1) + mark;
+  };
+
   CP.pages[4] = function () {
     var S = s();
-    return sec('空室清掃 基本料金表（間取り別）', CP.vgroupEditor('base') + CP.unknown()) +
+    return sec('空室清掃 料金計算', CP.vquoteHtml(), 'vquote') +
+      sec('空室清掃 基本料金表（間取り別）', CP.vgroupEditor('base') + CP.unknown()) +
       sec('空室清掃 オプション料金', CP.vgroupEditor('option')) +
       sec('空室清掃利益計算', step('vacant', '受注額', 1000, 5000, '円') + step('vcost', '外注額（案件ごとにボタンで変更。初期値は案）', 1000, 5000, '円') + profit(S.vacant, S.vcost) + b('コピー', 'copy|vacant', true) + b('リセット', 'reset|vacant,vcost', true), 'vcalc') +
       sec('既存実績', '1K＋AC 24,000円（5〜6時間）<br>2LDK＋AC 38,000円' + CP.unknown()) +

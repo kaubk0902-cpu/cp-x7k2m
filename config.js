@@ -1,7 +1,7 @@
 /* CLEAN PILLAR PRO - 設定・初期データ
  * 料金・計算の初期値はここに集約。Ver.1.1の値をそのまま引き継いでいます。 */
 window.CP = {};
-CP.VERSION = '1.4.0';
+CP.VERSION = '1.5.0';
 CP.KEYS = { state: 'cp-v1', undo: 'cp-v1-undo', corrupt: 'cp-v1-corrupt' };
 
 CP.MENU_NAMES = ['経営計画・売上目標', '清掃料金表', '共用部清掃管理', '空室清掃管理', '業務用エアコン管理', '新築・リフォーム美装管理', '法人営業・新規顧客開拓', '公共入札', '経営戦略・新規事業'];
@@ -85,6 +85,8 @@ CP.defaults = function () {
     // Ver.1.2 追加項目
     plan: CP.TARGETS.slice(), lists: {}, targetMargin: 30, minMargin: 25, outRate: 70, lastBackup: 0,
     // Ver.1.3 追加項目
-    vrates: JSON.parse(JSON.stringify(CP.VRATES_DEFAULT))
+    vrates: JSON.parse(JSON.stringify(CP.VRATES_DEFAULT)),
+    // Ver.1.5 追加項目（空室清掃の料金計算：選んだ項目と調整額）
+    vcart: [], vextra: 0
   };
 };

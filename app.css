@@ -49,5 +49,13 @@ section h4{font-size:20px;margin:14px 0 4px}
 .mrow{border-bottom:1px solid #ddd;padding:8px 0}
 .mbtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .mbtns button{min-height:48px;padding:6px 14px;font-size:20px;flex:1 1 auto}
+.pick{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:6px 0 12px}
+.pick button{min-height:64px;line-height:1.25;padding:6px}
+.pick .pp{display:block;font-size:15px;font-weight:400;opacity:.85;margin-top:2px}
+button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.result.sticky{position:sticky;top:6px;z-index:5;padding:10px 12px;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+.result.sticky strong{font-size:38px}
+.vline{border-top:2px solid #ddd;padding:6px 0 10px}
+.vline h4{font-size:22px}
 a{color:#0b5c9e}
 @media(max-width:420px){table{overflow-wrap:anywhere}}
