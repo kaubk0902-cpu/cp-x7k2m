@@ -149,12 +149,9 @@
     <label>電話番号</label><input id="sTel" type="tel">
     <label>メールアドレス(任意)</label><input id="sMail" type="email">
     <label>インボイス登録番号(任意・T+13桁)</label><input id="sInv" placeholder="T1234567890123">
-    <div class="switch"><span>赤い印影(屋号の丸印)を入れる</span><input type="checkbox" id="sSeal" checked></div>
   </div>
   <div class="card">
-    <h2>番号・送信文</h2>
-    <label>次の領収書番号</label><input id="sNext" type="number" inputmode="numeric">
-    <label>番号の頭につける文字</label><input id="sPrefix" placeholder="R-">
+    <h2>送信文</h2>
     <label>送信時の文章</label><textarea id="sMsg" style="min-height:110px"></textarea>
     <p class="note">{宛名} {金額} {但し書き} {番号} は自動で置き換わります。</p>
     <label>但し書きの候補(改行区切り)</label><textarea id="sMemos" style="min-height:110px"></textarea>
@@ -293,7 +290,7 @@ function draw(r){
   if(s.mail){x.fillText(s.mail,ix,iy);iy+=38}
   if(s.inv){x.fillText('登録番号 '+s.inv,ix,iy);iy+=38}
   // seal
-  if(s.seal&&s.name){const cx=1010,cy=1080,rr=78;x.save();x.globalAlpha=.85;x.strokeStyle='#c0392b';x.fillStyle='#c0392b';x.lineWidth=6;x.beginPath();x.arc(cx,cy,rr,0,Math.PI*2);x.stroke();x.lineWidth=2;x.beginPath();x.arc(cx,cy,rr-10,0,Math.PI*2);x.stroke();
+  if(false){const cx=1010,cy=1080,rr=78;x.save();x.globalAlpha=.85;x.strokeStyle='#c0392b';x.fillStyle='#c0392b';x.lineWidth=6;x.beginPath();x.arc(cx,cy,rr,0,Math.PI*2);x.stroke();x.lineWidth=2;x.beginPath();x.arc(cx,cy,rr-10,0,Math.PI*2);x.stroke();
     const ch=[...s.name.replace(/\s/g,'')].slice(0,8);const n=ch.length;const cols=n<=3?1:2;const per=Math.ceil(n/cols);const fs=Math.min(40,Math.floor(110/per));x.font=`700 ${fs}px ${F}`;x.textAlign='center';x.textBaseline='middle';
     for(let c=0;c<cols;c++){const colX=cols===1?cx:cx+(c===0?fs*0.6:-fs*0.6);const part=ch.slice(c*per,(c+1)*per);part.forEach((t,i)=>x.fillText(t,colX,cy+(i-(part.length-1)/2)*fs*1.05))}
     x.restore();x.textBaseline='alphabetic'}
@@ -308,7 +305,7 @@ $('btnMake').onclick=async()=>{
   const s=db.settings;
   const r={id:Date.now(),no:noStr(s.next),to:$('to').value.trim(),honor:$('honor').value,date:$('date').value||today(),
     total:c.total,base:c.base,tax:c.tax,rate:c.rate,memo:$('memo').value.trim(),pay:segVal('pay'),note:$('note').value.trim(),
-    issuer:{name:s.name,rep:s.rep,addr:s.addr,tel:s.tel,mail:s.mail,inv:s.inv,seal:s.seal}};
+    issuer:{name:s.name,rep:s.rep,addr:s.addr,tel:s.tel,mail:s.mail,inv:s.inv}};
   db.list.unshift(r);s.next=Number(s.next)+1;save();
   await openSend(r);resetForm();
 };
@@ -356,9 +353,9 @@ function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','
 $('search').oninput=renderHist;
 
 /* ---- settings ---- */
-const SF={sName:'name',sRep:'rep',sAddr:'addr',sTel:'tel',sMail:'mail',sInv:'inv',sNext:'next',sPrefix:'prefix',sMsg:'msg',sMemos:'memos'};
-function fillSet(){const s=db.settings;for(const k in SF)$(k).value=s[SF[k]]??'';$('sSeal').checked=!!s.seal}
-$('btnSet').onclick=()=>{const s=db.settings;for(const k in SF)s[SF[k]]=$(k).value;s.next=Math.max(1,num(s.next));s.seal=$('sSeal').checked;
+const SF={sName:'name',sRep:'rep',sAddr:'addr',sTel:'tel',sMail:'mail',sInv:'inv',sMsg:'msg',sMemos:'memos'};
+function fillSet(){const s=db.settings;for(const k in SF)$(k).value=s[SF[k]]??''}
+$('btnSet').onclick=()=>{const s=db.settings;for(const k in SF)s[SF[k]]=$(k).value;
   if(s.inv&&!/^T\d{13}$/.test(s.inv.trim())){toast('登録番号は T+13桁 で入力してください');return}
   save();chips();$('hdrNo').textContent='次 No.'+noStr(s.next);toast('保存しました')};
 $('btnExport').onclick=async()=>{
