@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="領収書">
+<meta name="theme-color" content="#1f4e79">
+<title>領収書アプリ｜クリーンピラー</title>
+<style>
+  :root{--main:#1f4e79;--bg:#f2f4f7;--card:#fff;--line:#d6dbe3;--text:#1c2430;--sub:#6b7686;--red:#c0392b}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif;font-size:16px;padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+  header{position:sticky;top:0;z-index:5;background:var(--main);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;font-weight:700;font-size:18px;display:flex;justify-content:space-between;align-items:center}
+  header small{font-weight:400;font-size:12px;opacity:.8}
+  .tabs{display:flex;position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:6}
+  .tabs button{flex:1;border:0;background:none;padding:10px 0 8px;font-size:12px;color:var(--sub)}
+  .tabs button b{display:block;font-size:20px;margin-bottom:2px}
+  .tabs button.on{color:var(--main);font-weight:700}
+  main{padding:14px;max-width:640px;margin:0 auto}
+  .page{display:none}.page.on{display:block}
+  .card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  .card h2{font-size:15px;margin:0 0 10px;color:var(--main)}
+  label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
+  input,select,textarea{width:100%;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--text);font-family:inherit}
+  textarea{min-height:60px}
+  .row{display:flex;gap:10px}.row>*{flex:1}
+  .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .seg button{flex:1;border:0;background:#fff;padding:10px 4px;font-size:14px;color:var(--text)}
+  .seg button.on{background:var(--main);color:#fff;font-weight:700}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .chips button{border:1px solid var(--line);background:#fff;border-radius:16px;padding:6px 10px;font-size:13px}
+  .calc{background:#f7f9fc;border-radius:10px;padding:10px 12px;margin-top:10px;font-size:14px;line-height:1.8}
+  .calc .big{font-size:22px;font-weight:700;color:var(--main)}
+  .note{font-size:12.5px;color:var(--sub);line-height:1.6;margin-top:8px}
+  .warn{background:#fff6e5;border:1px solid #f0c36d;color:#7a5200;border-radius:10px;padding:8px 10px;font-size:13px;margin-top:10px;display:none}
+  .btn{display:block;width:100%;border:0;border-radius:12px;padding:15px;font-size:16px;font-weight:700;margin-top:10px}
+  .btn.main{background:var(--main);color:#fff}
+  .btn.line{background:#06c755;color:#fff}
+  .btn.mail{background:#fff;color:var(--main);border:2px solid var(--main)}
+  .btn.sub{background:#e9edf2;color:var(--text)}
+  .btn.danger{background:#fff;color:var(--red);border:1px solid var(--red)}
+  #preview{width:100%;border-radius:8px;border:1px solid var(--line);background:#fff;display:block}
+  .hist{border-bottom:1px solid var(--line);padding:10px 0;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .hist:last-child{border-bottom:0}
+  .hist .t{font-weight:700}.hist .s{font-size:12px;color:var(--sub)}
+  .hist button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 10px;font-size:13px;white-space:nowrap}
+  .sum{display:flex;justify-content:space-between;font-size:14px;padding:4px 0}
+  .toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(20,28,40,.92);color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
+  .toast.on{opacity:1}
+  .switch{display:flex;align-items:center;justify-content:space-between;margin-top:10px;font-size:14px}
+  .switch input{width:auto;transform:scale(1.3)}
+</style>
+</head>
+<body>
+<header><span>🧾 領収書アプリ</span><small id="hdrNo"></small></header>
+
+<main>
+<!-- ===== 作成 ===== -->
+<section class="page on" id="p-make">
+  <div class="card">
+    <h2>宛名・日付</h2>
+    <label>宛名(お客様名)</label>
+    <input id="to" placeholder="例:株式会社〇〇 / 山田太郎">
+    <div class="row">
+      <div><label>敬称</label><select id="honor"><option>様</option><option>御中</option></select></div>
+      <div><label>発行日</label><input type="date" id="date"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>金額</h2>
+    <label>入力する金額の種類</label>
+    <div class="seg" id="taxMode">
+      <button data-v="in" class="on">税込で入力</button>
+      <button data-v="ex">税抜で入力</button>
+    </div>
+    <label>金額(円)</label>
+    <input id="amount" type="text" inputmode="numeric" placeholder="例:33000">
+    <label>消費税率</label>
+    <div class="seg" id="taxRate">
+      <button data-v="10" class="on">10%</button>
+      <button data-v="8">8%</button>
+      <button data-v="0">非課税・対象外</button>
+    </div>
+    <div class="calc" id="calc"></div>
+    <div class="warn" id="stampWarn"></div>
+  </div>
+
+  <div class="card">
+    <h2>但し書き・支払方法</h2>
+    <label>但し書き(「〇〇代として」)</label>
+    <input id="memo" placeholder="例:エアコンクリーニング">
+    <div class="chips" id="memoChips"></div>
+    <label>支払方法</label>
+    <div class="seg" id="pay">
+      <button data-v="現金" class="on">現金</button>
+      <button data-v="振込">振込</button>
+      <button data-v="カード">カード</button>
+      <button data-v="その他">その他</button>
+    </div>
+    <label>備考(任意)</label>
+    <input id="note" placeholder="例:作業日 11/28">
+  </div>
+
+  <button class="btn main" id="btnMake">領収書を作成する</button>
+</section>
+
+<!-- ===== 送信 ===== -->
+<section class="page" id="p-send">
+  <div class="card">
+    <h2>プレビュー</h2>
+    <img id="preview" alt="領収書プレビュー">
+    <p class="note" id="sendInfo"></p>
+  </div>
+  <div class="card">
+    <h2>送る</h2>
+    <button class="btn main" id="btnShare">📤 画像で送る(LINE・メールなど)</button>
+    <p class="note">押すとiPhoneの共有画面が開きます。「LINE」か「メール」を選んでください。</p>
+    <button class="btn line" id="btnLine">LINEで文章だけ送る</button>
+    <button class="btn mail" id="btnMail">メールで文章だけ送る</button>
+    <button class="btn sub" id="btnSave">画像を保存する</button>
+    <p class="note">※画像を付けて送るときは一番上の「画像で送る」を使ってください。文章だけのボタンは画像が付きません。</p>
+  </div>
+  <button class="btn sub" id="btnBack">← 入力に戻る</button>
+</section>
+
+<!-- ===== 履歴 ===== -->
+<section class="page" id="p-hist">
+  <div class="card">
+    <h2>今月の合計</h2>
+    <div id="monthSum"></div>
+  </div>
+  <div class="card">
+    <h2>発行履歴</h2>
+    <input id="search" placeholder="宛名・但し書きで検索">
+    <div id="histList"></div>
+  </div>
+</section>
+
+<!-- ===== 設定 ===== -->
+<section class="page" id="p-set">
+  <div class="card">
+    <h2>発行者情報(領収書に載ります)</h2>
+    <label>屋号・会社名</label><input id="sName" placeholder="クリーンピラー">
+    <label>代表者名(任意)</label><input id="sRep">
+    <label>住所</label><textarea id="sAddr"></textarea>
+    <label>電話番号</label><input id="sTel" type="tel">
+    <label>メールアドレス(任意)</label><input id="sMail" type="email">
+    <label>インボイス登録番号(任意・T+13桁)</label><input id="sInv" placeholder="T1234567890123">
+    <div class="switch"><span>赤い印影(屋号の丸印)を入れる</span><input type="checkbox" id="sSeal" checked></div>
+  </div>
+  <div class="card">
+    <h2>番号・送信文</h2>
+    <label>次の領収書番号</label><input id="sNext" type="number" inputmode="numeric">
+    <label>番号の頭につける文字</label><input id="sPrefix" placeholder="R-">
+    <label>送信時の文章</label><textarea id="sMsg" style="min-height:110px"></textarea>
+    <p class="note">{宛名} {金額} {但し書き} {番号} は自動で置き換わります。</p>
+    <label>但し書きの候補(改行区切り)</label><textarea id="sMemos" style="min-height:110px"></textarea>
+  </div>
+  <button class="btn main" id="btnSet">設定を保存</button>
+  <div class="card" style="margin-top:14px">
+    <h2>バックアップ</h2>
+    <button class="btn sub" id="btnExport">バックアップを書き出す</button>
+    <button class="btn sub" id="btnImport">バックアップから復元</button>
+    <input type="file" id="fileImport" accept=".json,application/json" style="display:none">
+    <p class="note">データはこのiPhoneの中だけに保存されます。機種変更前などに書き出しておいてください。</p>
+  </div>
+</section>
+</main>
+
+<nav class="tabs">
+  <button data-p="make" class="on"><b>✏️</b>作成</button>
+  <button data-p="hist"><b>📋</b>履歴</button>
+  <button data-p="set"><b>⚙️</b>設定</button>
+</nav>
+<div class="toast" id="toast"></div>
+<canvas id="cv" style="display:none"></canvas>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const KEY='cp_receipt_v1';
+const DEF={
+  settings:{name:'クリーンピラー',rep:'',addr:'',tel:'',mail:'',inv:'',seal:true,next:1,prefix:'R-',
+    msg:'{宛名}\n\nいつもありがとうございます。クリーンピラーです。\n{但し書き}の領収書(No.{番号}/{金額})をお送りします。\nご確認のほどよろしくお願いいたします。',
+    memos:'エアコンクリーニング\nハウスクリーニング\n定期清掃\n共用部清掃\n水回りクリーニング\n店舗清掃'},
+  list:[]
+};
+let db;
+function load(){try{const r=localStorage.getItem(KEY);db=r?JSON.parse(r):null}catch(e){db=null}
+  if(!db)db=JSON.parse(JSON.stringify(DEF));
+  db.settings=Object.assign({},DEF.settings,db.settings||{});db.list=db.list||[];}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast('保存できませんでした')}}
+load();
+
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2000)}
+const yen=n=>'¥'+Math.round(n).toLocaleString('ja-JP');
+const num=s=>parseInt(String(s).replace(/[^\d]/g,''),10)||0;
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function jpDate(s){if(!s)return'';const[y,m,d]=s.split('-');return y+'年'+Number(m)+'月'+Number(d)+'日'}
+function noStr(n){return (db.settings.prefix||'')+String(n).padStart(4,'0')}
+
+/* ---- tabs ---- */
+function show(p){document.querySelectorAll('.page').forEach(e=>e.classList.toggle('on',e.id==='p-'+p));
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.p===p||(p==='send'&&b.dataset.p==='make')));
+  if(p==='hist')renderHist();if(p==='set')fillSet();window.scrollTo(0,0)}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.p));
+
+/* ---- segments ---- */
+function seg(id,cb){const el=$(id);el.querySelectorAll('button').forEach(b=>b.onclick=()=>{el.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');cb&&cb()})}
+const segVal=id=>$(id).querySelector('.on').dataset.v;
+function setSeg(id,v){$(id).querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===String(v)))}
+seg('taxMode',calc);seg('taxRate',calc);seg('pay',calc);
+
+/* ---- calc ---- */
+function compute(){
+  const a=num($('amount').value),rate=Number(segVal('taxRate')),mode=segVal('taxMode');
+  let total,base,tax;
+  if(rate===0){total=a;base=a;tax=0}
+  else if(mode==='in'){total=a;tax=Math.floor(a*rate/(100+rate));base=total-tax}
+  else{base=a;tax=Math.floor(a*rate/100);total=base+tax}
+  return{total,base,tax,rate};
+}
+function calc(){
+  const c=compute();
+  $('calc').innerHTML=c.total?`合計(税込) <span class="big">${yen(c.total)}</span><br>`+(c.rate?`内訳:税抜 ${yen(c.base)} / 消費税(${c.rate}%) ${yen(c.tax)}`:'消費税なし'):'金額を入力してください';
+  const w=$('stampWarn');
+  if(c.base>=50000&&segVal('pay')==='現金'){w.style.display='block';w.textContent='税抜5万円以上の紙の領収書を手渡しする場合は収入印紙が必要です。LINE・メールで画像として送るだけなら、一般的に印紙は不要とされています。'}
+  else w.style.display='none';
+}
+$('amount').addEventListener('input',e=>{const n=num(e.target.value);e.target.value=n?n.toLocaleString('ja-JP'):'';calc()});
+
+function chips(){const box=$('memoChips');box.innerHTML='';(db.settings.memos||'').split('\n').map(s=>s.trim()).filter(Boolean).forEach(m=>{const b=document.createElement('button');b.textContent=m;b.onclick=()=>{$('memo').value=m};box.appendChild(b)})}
+
+function resetForm(){$('to').value='';$('honor').value='様';$('date').value=today();$('amount').value='';$('memo').value='';$('note').value='';setSeg('taxMode','in');setSeg('taxRate','10');setSeg('pay','現金');calc();chips();$('hdrNo').textContent='次 No.'+noStr(db.settings.next)}
+resetForm();
+
+/* ---- draw receipt ---- */
+let current=null,curBlob=null;
+const F='"Hiragino Mincho ProN","Hiragino Sans","Yu Mincho",serif';
+const G='"Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif';
+function draw(r){
+  const s=r.issuer,cv=$('cv'),W=1200,H=1500;cv.width=W;cv.height=H;
+  const x=cv.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);
+  x.strokeStyle='#1f4e79';x.lineWidth=6;x.strokeRect(30,30,W-60,H-60);
+  x.lineWidth=1.5;x.strokeRect(44,44,W-88,H-88);
+  x.fillStyle='#1c2430';x.textBaseline='alphabetic';
+  // title
+  x.textAlign='center';x.font=`700 76px ${F}`;x.fillText('領　収　書',W/2,170);
+  x.fillRect(W/2-230,192,460,3);
+  // no/date
+  x.textAlign='right';x.font=`30px ${G}`;
+  x.fillText('No. '+r.no,W-100,260);x.fillText('発行日　'+jpDate(r.date),W-100,305);
+  // to
+  x.textAlign='left';x.font=`700 54px ${F}`;
+  let to=r.to||'　　　　　　　　';let tw=x.measureText(to).width;
+  if(tw>760){x.font=`700 ${Math.floor(54*760/tw)}px ${F}`}
+  x.fillText(to,100,410);
+  x.font=`700 44px ${F}`;x.fillText(r.honor,880,410);
+  x.fillRect(100,428,860,2.5);
+  // amount
+  x.fillStyle='#eef3f9';x.fillRect(100,480,W-200,170);
+  x.fillStyle='#1c2430';x.font=`600 34px ${G}`;x.fillText('金額',140,580);
+  x.textAlign='center';x.font=`700 96px ${G}`;x.fillText(yen(r.total)+'-',W/2+60,605);
+  x.font=`26px ${G}`;x.fillText(r.rate?'(税込)':'',W/2+60,640);
+  // memo
+  x.textAlign='left';x.font=`36px ${F}`;
+  x.fillText('但し　'+(r.memo||'')+(r.memo?'代として':''),100,730);
+  x.fillRect(100,750,W-200,1.5);
+  x.fillText('上記正に領収いたしました。',100,815);
+  // breakdown
+  x.font=`28px ${G}`;let y=900;
+  const rows=[];
+  if(r.rate){rows.push(['税抜金額',yen(r.base)],[`消費税(${r.rate}%)`,yen(r.tax)],[`${r.rate}%対象 合計`,yen(r.total)])}
+  else rows.push(['消費税','非課税・対象外']);
+  rows.push(['お支払方法',r.pay]);
+  if(r.note)rows.push(['備考',r.note]);
+  x.strokeStyle='#c9d1dc';x.lineWidth=1.5;
+  rows.forEach(([k,v])=>{x.textAlign='left';x.fillStyle='#6b7686';x.fillText(k,100,y);x.fillStyle='#1c2430';x.fillText(v,330,y);x.beginPath();x.moveTo(100,y+16);x.lineTo(620,y+16);x.stroke();y+=58});
+  // revenue stamp box
+  if(r.base>=50000&&r.pay==='現金'){x.setLineDash([8,6]);x.strokeRect(100,y+10,150,180);x.setLineDash([]);x.fillStyle='#9aa3af';x.font=`24px ${G}`;x.textAlign='center';x.fillText('収入',175,y+90);x.fillText('印紙',175,y+125)}
+  // issuer
+  x.textAlign='left';x.fillStyle='#1c2430';
+  let iy=1000;const ix=680;
+  x.font=`700 44px ${F}`;x.fillText(s.name||'',ix,iy);iy+=50;
+  x.font=`26px ${G}`;
+  if(s.rep){x.fillText(s.rep,ix,iy);iy+=40}
+  (s.addr||'').split('\n').forEach(l=>{if(l.trim()){x.fillText(l,ix,iy);iy+=38}});
+  if(s.tel){x.fillText('TEL '+s.tel,ix,iy);iy+=38}
+  if(s.mail){x.fillText(s.mail,ix,iy);iy+=38}
+  if(s.inv){x.fillText('登録番号 '+s.inv,ix,iy);iy+=38}
+  // seal
+  if(s.seal&&s.name){const cx=1010,cy=1080,rr=78;x.save();x.globalAlpha=.85;x.strokeStyle='#c0392b';x.fillStyle='#c0392b';x.lineWidth=6;x.beginPath();x.arc(cx,cy,rr,0,Math.PI*2);x.stroke();x.lineWidth=2;x.beginPath();x.arc(cx,cy,rr-10,0,Math.PI*2);x.stroke();
+    const ch=[...s.name.replace(/\s/g,'')].slice(0,8);const n=ch.length;const cols=n<=3?1:2;const per=Math.ceil(n/cols);const fs=Math.min(40,Math.floor(110/per));x.font=`700 ${fs}px ${F}`;x.textAlign='center';x.textBaseline='middle';
+    for(let c=0;c<cols;c++){const colX=cols===1?cx:cx+(c===0?fs*0.6:-fs*0.6);const part=ch.slice(c*per,(c+1)*per);part.forEach((t,i)=>x.fillText(t,colX,cy+(i-(part.length-1)/2)*fs*1.05))}
+    x.restore();x.textBaseline='alphabetic'}
+  return new Promise(res=>cv.toBlob(b=>res(b),'image/png'));
+}
+
+/* ---- make ---- */
+$('btnMake').onclick=async()=>{
+  const c=compute();
+  if(!$('to').value.trim()){toast('宛名を入力してください');$('to').focus();return}
+  if(!c.total){toast('金額を入力してください');$('amount').focus();return}
+  const s=db.settings;
+  const r={id:Date.now(),no:noStr(s.next),to:$('to').value.trim(),honor:$('honor').value,date:$('date').value||today(),
+    total:c.total,base:c.base,tax:c.tax,rate:c.rate,memo:$('memo').value.trim(),pay:segVal('pay'),note:$('note').value.trim(),
+    issuer:{name:s.name,rep:s.rep,addr:s.addr,tel:s.tel,mail:s.mail,inv:s.inv,seal:s.seal}};
+  db.list.unshift(r);s.next=Number(s.next)+1;save();
+  await openSend(r);resetForm();
+};
+async function openSend(r){
+  current=r;curBlob=await draw(r);
+  $('preview').src=URL.createObjectURL(curBlob);
+  $('sendInfo').textContent=`No.${r.no}　${r.to} ${r.honor}　${yen(r.total)}`;
+  show('send');
+}
+function msgText(r){return (db.settings.msg||'').replace(/\{宛名\}/g,r.to+' '+r.honor).replace(/\{金額\}/g,yen(r.total)).replace(/\{但し書き\}/g,r.memo||'ご利用代金').replace(/\{番号\}/g,r.no)}
+const fname=r=>`領収書_${r.no}_${r.to}.png`.replace(/[\\/:*?"<>|\s]/g,'');
+$('btnShare').onclick=async()=>{
+  if(!curBlob)return;
+  const file=new File([curBlob],fname(current),{type:'image/png'});
+  try{
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:msgText(current)});}
+    else{toast('この画面では共有できません。「画像を保存」を使ってください')}
+  }catch(e){if(e.name!=='AbortError')toast('共有できませんでした')}
+};
+$('btnLine').onclick=()=>{location.href='https://line.me/R/share?text='+encodeURIComponent(msgText(current))};
+$('btnMail').onclick=()=>{location.href='mailto:?subject='+encodeURIComponent(`領収書送付のご案内(No.${current.no})`)+'&body='+encodeURIComponent(msgText(current))};
+$('btnSave').onclick=async()=>{
+  const file=new File([curBlob],fname(current),{type:'image/png'});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});toast('「画像を保存」を選んでください');return}}catch(e){if(e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(curBlob);a.download=fname(current);a.click();
+};
+$('btnBack').onclick=()=>show('make');
+
+/* ---- history ---- */
+function renderHist(){
+  const ym=today().slice(0,7);const m=db.list.filter(r=>(r.date||'').slice(0,7)===ym&&!r.void);
+  const t=m.reduce((a,r)=>a+r.total,0),tx=m.reduce((a,r)=>a+r.tax,0);
+  $('monthSum').innerHTML=`<div class="sum"><span>発行枚数</span><b>${m.length}枚</b></div><div class="sum"><span>合計(税込)</span><b>${yen(t)}</b></div><div class="sum"><span>うち消費税</span><b>${yen(tx)}</b></div>`;
+  const q=$('search').value.trim();const box=$('histList');box.innerHTML='';
+  const L=db.list.filter(r=>!q||(r.to+r.memo).includes(q));
+  if(!L.length){box.innerHTML='<p class="note">まだ履歴はありません</p>';return}
+  L.forEach(r=>{const d=document.createElement('div');d.className='hist';
+    d.innerHTML=`<div><div class="t">${esc(r.to)} ${r.honor}${r.void?'<span style="color:#c0392b">(取消)</span>':''}</div><div class="s">No.${r.no}・${jpDate(r.date)}・${yen(r.total)}・${esc(r.memo||'')}</div></div>`;
+    const wrap=document.createElement('div');wrap.style.display='flex';wrap.style.gap='6px';
+    const b1=document.createElement('button');b1.textContent='再送';b1.onclick=()=>openSend(r);
+    const b2=document.createElement('button');b2.textContent=r.void?'戻す':'取消';b2.style.color='#c0392b';b2.onclick=()=>{if(confirm(r.void?'取消を戻しますか?':'この領収書を取消扱いにしますか?(番号は欠番になります)')){r.void=!r.void;save();renderHist()}};
+    wrap.append(b1,b2);d.appendChild(wrap);box.appendChild(d)});
+}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+$('search').oninput=renderHist;
+
+/* ---- settings ---- */
+const SF={sName:'name',sRep:'rep',sAddr:'addr',sTel:'tel',sMail:'mail',sInv:'inv',sNext:'next',sPrefix:'prefix',sMsg:'msg',sMemos:'memos'};
+function fillSet(){const s=db.settings;for(const k in SF)$(k).value=s[SF[k]]??'';$('sSeal').checked=!!s.seal}
+$('btnSet').onclick=()=>{const s=db.settings;for(const k in SF)s[SF[k]]=$(k).value;s.next=Math.max(1,num(s.next));s.seal=$('sSeal').checked;
+  if(s.inv&&!/^T\d{13}$/.test(s.inv.trim())){toast('登録番号は T+13桁 で入力してください');return}
+  save();chips();$('hdrNo').textContent='次 No.'+noStr(s.next);toast('保存しました')};
+$('btnExport').onclick=async()=>{
+  const blob=new Blob([JSON.stringify(db,null,1)],{type:'application/json'});const name='領収書バックアップ_'+today()+'.json';
+  const file=new File([blob],name,{type:'application/json'});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return}}catch(e){if(e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();
+};
+$('btnImport').onclick=()=>$('fileImport').click();
+$('fileImport').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!d.settings||!Array.isArray(d.list))throw 0;if(!confirm('今のデータを上書きして復元しますか?'))return;d.settings=Object.assign({},DEF.settings,d.settings);db=d;save();fillSet();resetForm();toast('復元しました')}catch(x){toast('ファイルが正しくありません')}};rd.readAsText(f);e.target.value=''};
+
+/* first-run: open settings if issuer empty */
+if(!db.settings.addr&&!db.settings.tel){setTimeout(()=>{show('set');toast('最初に発行者情報を入力してください')},300)}
+})();
+</script>
+</body>
+</html>
