@@ -1,6 +1,6 @@
 /* CLEAN PILLAR PRO - オフライン対応。新しい版を出すときは VERSION を変えてください。
  * 通信できるときは最新版を取得し、できないときは保存済みの版を表示します。 */
-const VERSION = '1.2.0';
+const VERSION = '1.3.0';
 const CACHE = 'cleanpillar-' + VERSION;
 const FILES = ['./', './index.html', './manifest.json', './icon.png', './app.css',
   './config.js', './store.js', './calc.js', './ui.js', './pages.js', './main.js'];

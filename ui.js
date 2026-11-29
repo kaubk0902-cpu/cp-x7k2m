@@ -12,12 +12,16 @@
     if (k.indexOf('r:') === 0) return s().rates[+k.slice(2)];
     if (k.indexOf('a:') === 0) return s().actual[+k.slice(2)];
     if (k.indexOf('p:') === 0) return s().plan[+k.slice(2)];
+    if (k.indexOf('vo:') === 0) return s().vrates[+k.slice(3)].order; // 空室料金表 受注
+    if (k.indexOf('vc:') === 0) return s().vrates[+k.slice(3)].out;   // 空室料金表 外注
     return s()[k];
   };
   CP.set = function (k, v) {
     if (k.indexOf('r:') === 0) s().rates[+k.slice(2)] = v;
     else if (k.indexOf('a:') === 0) s().actual[+k.slice(2)] = v;
     else if (k.indexOf('p:') === 0) s().plan[+k.slice(2)] = v;
+    else if (k.indexOf('vo:') === 0) s().vrates[+k.slice(3)].order = v;
+    else if (k.indexOf('vc:') === 0) s().vrates[+k.slice(3)].out = v;
     else s()[k] = v;
   };
 

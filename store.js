@@ -18,6 +18,9 @@
     for (var k in D) if (typeof D[k] === 'number' && d[k] !== undefined && !isNum(d[k])) return k;
     if (d.checks !== undefined && !isObj(d.checks)) return 'チェック';
     if (d.extra !== undefined && !isObj(d.extra)) return 'メモ';
+    if (d.vrates !== undefined && (!Array.isArray(d.vrates) || !d.vrates.every(function (r) {
+      return r && typeof r.name === 'string' && isNum(r.order) && r.order >= 0 && isNum(r.out) && r.out >= 0;
+    }))) return '空室料金表';
     if (d.lists !== undefined) {
       if (!isObj(d.lists)) return 'チェックリスト';
       for (var id in d.lists) if (!Array.isArray(d.lists[id]) || !d.lists[id].every(function (t) { return typeof t === 'string'; })) return 'チェックリスト';
@@ -28,6 +31,7 @@
   // 初期値に重ねる（Ver.1.1のデータもそのまま引き継ぐ）
   CP.merge = function (d) {
     var s = Object.assign(CP.defaults(), CP.clone(d));
+    s.vrates.forEach(function (r) { r.draft = !!r.draft; });
     s.menu.forEach(function (m) {
       m.visible = m.visible !== false;
       var i = CP.OLD_MENU_NAMES.indexOf(m.name);

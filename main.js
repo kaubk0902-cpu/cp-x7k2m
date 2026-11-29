@@ -15,6 +15,7 @@
     app.innerHTML = (page ? b('← 目次に戻る', 'page|0', true) + '<h2>' + esc(title) + '</h2>' : '') + body + (page ? b('目次に戻る', 'page|0', true) : '') +
       '<p class="note"><small>Ver.' + CP.VERSION + '｜金額は原則税別｜料金案は正式決定ではありません</small></p>';
     window.scrollTo(0, top ? 0 : y);
+    if (CP.pendingJump) { var el = document.getElementById(CP.pendingJump); CP.pendingJump = null; if (el) el.scrollIntoView({ block: 'start' }); }
   }
   CP.render = render;
 
@@ -56,6 +57,18 @@
     rename: function (k) { var m = s().menu[+k], n = prompt('新しいメニュー名', m.name); if (n && n.trim()) m.name = n.trim(); },
     delete: function (k) { if (!confirm('追加メニューを削除しますか？（メモも削除されます）')) return 'nosave'; CP.snapshot('メニュー削除前'); delete s().extra[s().menu[+k].id]; s().menu.splice(+k, 1); },
     add: function () { var n = document.querySelector('#newname').value.trim(); if (n) s().menu.push({ id: Date.now(), name: n, visible: true }); },
+    // 空室清掃 基本料金表
+    vadd: function () { var el = document.querySelector('#newvrow'), n = el.value.trim(); if (n) s().vrates.push({ name: n, order: 0, out: 0, draft: true }); },
+    vdel: function (k) { if (!confirm('この料金行を削除しますか？')) return 'nosave'; CP.snapshot('空室料金行の削除前'); s().vrates.splice(+k, 1); },
+    vmove: function (k, v) { var l = s().vrates, i = +k, j = i + +v; if (j >= 0 && j < l.length) { var t = l[i]; l[i] = l[j]; l[j] = t; } },
+    vrename: function (k) { var r = s().vrates[+k], n = prompt('内容の名前', r.name); if (n && n.trim()) r.name = n.trim(); },
+    vdraft: function (k) { var r = s().vrates[+k]; r.draft = !r.draft; },
+    vapply: function (k) {
+      var r = s().vrates[+k];
+      if (!r.order) { alert('受注単価が未設定です。先に単価を設定してください。'); return 'nosave'; }
+      s().vacant = r.order; if (r.out) s().vcost = r.out; CP.pendingJump = 'vcalc';
+    },
+    vreset: function () { if (!confirm('空室清掃の料金表を初期値に戻しますか？')) return 'nosave'; CP.snapshot('空室料金表リセット前'); s().vrates = CP.clone(CP.VRATES_DEFAULT).map(function (r) { r.draft = !!r.draft; return r; }); },
     // チェックリスト編集
     lmove: function (k, v) { var l = editableList(), i = +k, j = i + +v; if (j < 0 || j >= l.length) return; var t = l[i]; l[i] = l[j]; l[j] = t; remapChecks(CP.ui.list, function (x) { return x === i ? j : x === j ? i : x; }); },
     ldel: function (k) { if (!confirm('この項目を削除しますか？')) return 'nosave'; var l = editableList(), i = +k; CP.snapshot('チェック項目削除前'); l.splice(i, 1); remapChecks(CP.ui.list, function (x) { return x === i ? null : x > i ? x - 1 : x; }); },

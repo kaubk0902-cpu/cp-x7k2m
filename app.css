@@ -39,6 +39,9 @@ input[type=file]{width:100%;padding:8px 0;font-size:16px}
 .warnt{color:var(--red);font-weight:700}
 .jump{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:10px 0}
 .jump button{min-height:48px;font-size:18px}
+.vrow{border-bottom:2px solid #ddd;padding:8px 0 12px;margin-bottom:8px}
+.vrow h4{font-size:22px;margin:6px 0}
+.tag{display:inline-block;background:#fff3e0;color:var(--orange);border:1px solid var(--orange);border-radius:8px;padding:0 8px;font-size:16px;vertical-align:middle}
 .mrow{border-bottom:1px solid #ddd;padding:8px 0}
 .mbtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .mbtns button{min-height:48px;padding:6px 14px;font-size:20px;flex:1 1 auto}

@@ -1,7 +1,7 @@
 /* CLEAN PILLAR PRO - 設定・初期データ
  * 料金・計算の初期値はここに集約。Ver.1.1の値をそのまま引き継いでいます。 */
 window.CP = {};
-CP.VERSION = '1.2.0';
+CP.VERSION = '1.3.0';
 CP.KEYS = { state: 'cp-v1', undo: 'cp-v1-undo', corrupt: 'cp-v1-corrupt' };
 
 CP.MENU_NAMES = ['経営計画・売上目標', '清掃料金表', '共用部清掃管理', '空室清掃管理', '業務用エアコン管理', '新築・リフォーム美装管理', '法人営業・新規顧客開拓', '公共入札', '経営戦略・新規事業'];
@@ -16,6 +16,14 @@ CP.RATE_NAMES = ['床洗浄／㎡', '狭い階段／階分', '普通の階段／
 CP.RATE_DEFAULTS = [250, 4000, 5000, 7000, 45000, 30000, 30000];
 
 CP.OUTLOOK_2026 = 830; // 2026年売上見込み（万円）
+
+// 空室清掃 基本料金表の初期行（Ver.1.1の「清掃料金表」にあった3行をそのまま使用）
+// order=受注単価 / out=外注単価（0は未確定） / draft=true は「案」
+CP.VRATES_DEFAULT = [
+  { name: '1K＋AC既存', order: 24000, out: 20000, draft: true },
+  { name: '2LDK＋AC既存', order: 38000, out: 0, draft: false },
+  { name: '1K案', order: 25000, out: 17500, draft: false }
+];
 
 CP.LISTS = {
   month: { title: '月次管理', items: ['売上実績', '翌月受注予定', '案件別利益', '外注費・経費', '新規営業10社', '既存先追加提案', '品質確認', '公共入札', '入金確認', '翌月目標'] },
@@ -39,6 +47,8 @@ CP.defaults = function () {
     checks: {}, menu: CP.MENU_NAMES.map(function (n, i) { return { id: i + 1, name: n, visible: true }; }),
     extra: {}, size: 18, own: 95, outs: 30, simrate: 30, simdays: 22,
     // Ver.1.2 追加項目
-    plan: CP.TARGETS.slice(), lists: {}, targetMargin: 30, minMargin: 25, outRate: 70, lastBackup: 0
+    plan: CP.TARGETS.slice(), lists: {}, targetMargin: 30, minMargin: 25, outRate: 70, lastBackup: 0,
+    // Ver.1.3 追加項目
+    vrates: JSON.parse(JSON.stringify(CP.VRATES_DEFAULT))
   };
 };

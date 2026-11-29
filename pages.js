@@ -45,7 +45,9 @@
   // ---- 2 清掃料金表 ----
   CP.pages[2] = function () {
     return sec('共用部料金表', CP.ratesTable()) +
-      sec('空室清掃', table(['内容', '受注', '外注'], [['1K＋AC既存', '24,000円', '20,000円（案）'], ['2LDK＋AC既存', '38,000円', '未確定'], ['1K案', '25,000円', '17,500円']]) + CP.unknown()) +
+      sec('空室清掃', table(['内容', '受注', '外注'], s().vrates.map(function (r) {
+        return [esc(r.name), r.order ? yen(r.order) : '未確定', r.out ? yen(r.out) + (r.draft ? '（案）' : '') : '未確定'];
+      })) + '<p class="note">料金の変更は「空室清掃管理」の基本料金表で行えます。</p>' + CP.unknown()) +
       sec('業務用AC・美装（案）', table(['内容', '受注', '外注'], [['天カセ4方向', '30,000円', '21,000円'], ['新築戸建／㎡', '500円', '350円']]) + CP.unknown()) +
       sec('特殊床（案）', table(['内容／㎡', '受注', '外注'], [['高圧洗浄', 400, 260], ['長尺床洗浄', 400, 260], ['洗浄＋ワックス', 450, 290], ['剥離＋ワックス', 900, 580]])) +
       sec('利益率基準', CP.judgment());
@@ -80,9 +82,26 @@
   };
 
   // ---- 4 空室清掃 ----
+  // 基本料金表（ボタンで変更・行の追加削除ができる）。0円は「未確定」として扱う
+  CP.vacantEditor = function () {
+    var S = s();
+    var rows = S.vrates.map(function (r, i) {
+      var info = r.order > 0 && r.out > 0
+        ? '粗利益 ' + yen(r.order - r.out) + '（' + num(CP.margin(r.order, r.out)) + '%）'
+        : '0円は未確定として表示されます';
+      return '<div class="vrow"><h4>' + esc(r.name) + (r.draft ? ' <span class="tag">案</span>' : '') + '</h4>' +
+        step('vo:' + i, '受注単価', 500, 5000, '円') + step('vc:' + i, '外注単価', 500, 5000, '円') +
+        '<p class="note">' + info + '</p>' +
+        '<div class="mbtns">' + b('計算に反映', 'vapply|' + i) + b(r.draft ? '確定にする' : '案にする', 'vdraft|' + i) + '</div>' +
+        '<div class="mbtns">' + b('↑', 'vmove|' + i + '|-1') + b('↓', 'vmove|' + i + '|1') + b('名前', 'vrename|' + i) + b('削除', 'vdel|' + i) + '</div></div>';
+    }).join('');
+    return rows + '<input id="newvrow" type="text" placeholder="追加する内容（例：1LDK＋AC既存）">' + b('料金行を追加', 'vadd', true) + b('料金表を初期値に戻す', 'vreset', true);
+  };
+
   CP.pages[4] = function () {
     var S = s();
-    return sec('空室清掃利益計算', step('vacant', '受注額', 1000, 5000, '円') + step('vcost', '外注額（初期値は案）', 1000, 5000, '円') + profit(S.vacant, S.vcost) + b('コピー', 'copy|vacant', true) + b('リセット', 'reset|vacant,vcost', true)) +
+    return sec('空室清掃 基本料金表', CP.vacantEditor() + CP.unknown()) +
+      sec('空室清掃利益計算', step('vacant', '受注額', 1000, 5000, '円') + step('vcost', '外注額（初期値は案）', 1000, 5000, '円') + profit(S.vacant, S.vcost) + b('コピー', 'copy|vacant', true) + b('リセット', 'reset|vacant,vcost', true), 'vcalc') +
       sec('既存実績', '1K＋AC 24,000円（5〜6時間）<br>2LDK＋AC 38,000円' + CP.unknown()) +
       sec('現地確認', check('vac'));
   };
