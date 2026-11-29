@@ -19,7 +19,10 @@
     if (d.checks !== undefined && !isObj(d.checks)) return 'チェック';
     if (d.extra !== undefined && !isObj(d.extra)) return 'メモ';
     if (d.vrates !== undefined && (!Array.isArray(d.vrates) || !d.vrates.every(function (r) {
-      return r && typeof r.name === 'string' && isNum(r.order) && r.order >= 0 && isNum(r.out) && r.out >= 0;
+      if (!r || typeof r.name !== 'string' || (r.out !== undefined && !(isNum(r.out) && r.out >= 0))) return false;
+      if (r.labels !== undefined && !(Array.isArray(r.labels) && r.labels.every(function (x) { return typeof x === 'string'; }))) return false;
+      if (Array.isArray(r.prices)) return r.prices.length <= 6 && r.prices.every(function (p) { return isNum(p) && p >= 0; });
+      return isNum(r.order) && r.order >= 0; // Ver.1.3 の旧形式
     }))) return '空室料金表';
     if (d.lists !== undefined) {
       if (!isObj(d.lists)) return 'チェックリスト';
@@ -28,10 +31,34 @@
     return null;
   };
 
+  CP.nextVid = function (list) { return list.reduce(function (m, r) { return Math.max(m, r.id || 0); }, 0) + 1; };
+  // 料金表の行を新形式にそろえる（旧形式 order→prices、id・グループ補完）
+  CP.normVrates = function (list) {
+    var used = {}, maxId = list.reduce(function (m, r) { return isNum(r.id) ? Math.max(m, r.id) : m; }, 0);
+    return list.map(function (r) {
+      var id = isNum(r.id) && !used[r.id] ? r.id : ++maxId; used[id] = 1;
+      var prices = Array.isArray(r.prices) ? r.prices.slice(0, 6) : [isNum(r.order) ? r.order : 0];
+      var labels = prices.map(function (_, i) { return Array.isArray(r.labels) && typeof r.labels[i] === 'string' ? r.labels[i] : ''; });
+      return { id: id, g: typeof r.g === 'string' ? r.g : 'base', name: r.name, unit: typeof r.unit === 'string' ? r.unit : '',
+        prices: prices, labels: labels,
+        from: !!r.from, ask: !!r.ask, plus: !!r.plus, note: typeof r.note === 'string' ? r.note : '', out: isNum(r.out) ? r.out : 0, draft: !!r.draft };
+    });
+  };
+
   // 初期値に重ねる（Ver.1.1のデータもそのまま引き継ぐ）
   CP.merge = function (d) {
     var s = Object.assign(CP.defaults(), CP.clone(d));
-    s.vrates.forEach(function (r) { r.draft = !!r.draft; });
+    var oldFormat = Array.isArray(d.vrates) && d.vrates.length > 0 && d.vrates.every(function (r) { return !Array.isArray(r.prices); });
+    if (oldFormat) {
+      var sig = function (l) { return JSON.stringify(l.map(function (r) { return [r.name, r.order, r.out, !!r.draft]; })); };
+      if (sig(d.vrates) === sig(CP.OLD_VRATES)) s.vrates = CP.clone(CP.VRATES_DEFAULT); // 未編集なら新しい初期料金へ
+      else { // 編集済みなら内容を残し、新グループだけ補う
+        s.vrates = CP.normVrates(d.vrates);
+        ['option', 'new'].forEach(function (g) {
+          CP.VRATES_DEFAULT.filter(function (r) { return r.g === g; }).forEach(function (r) { var c = CP.clone(r); c.id = CP.nextVid(s.vrates); s.vrates.push(c); });
+        });
+      }
+    } else s.vrates = CP.normVrates(s.vrates);
     s.menu.forEach(function (m) {
       m.visible = m.visible !== false;
       var i = CP.OLD_MENU_NAMES.indexOf(m.name);

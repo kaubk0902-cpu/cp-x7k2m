@@ -7,21 +7,23 @@
   CP.num = function (n) { return Number(n).toLocaleString('ja-JP', { maximumFractionDigits: 1 }); };
   CP.esc = function (t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
 
+  CP.vrow = function (id) { return s().vrates.filter(function (r) { return r.id === id; })[0]; };
+
   // キー: r:n=単価, a:n=月実績, p:n=月計画, それ以外は状態そのもの
   CP.get = function (k) {
     if (k.indexOf('r:') === 0) return s().rates[+k.slice(2)];
     if (k.indexOf('a:') === 0) return s().actual[+k.slice(2)];
     if (k.indexOf('p:') === 0) return s().plan[+k.slice(2)];
-    if (k.indexOf('vo:') === 0) return s().vrates[+k.slice(3)].order; // 空室料金表 受注
-    if (k.indexOf('vc:') === 0) return s().vrates[+k.slice(3)].out;   // 空室料金表 外注
+    if (k.indexOf('vp:') === 0) { var a = k.split(':'); return CP.vrow(+a[1]).prices[+a[2]]; } // 料金表 受注価格 vp:行ID:番号
+    if (k.indexOf('vc:') === 0) return CP.vrow(+k.slice(3)).out;                                // 料金表 外注
     return s()[k];
   };
   CP.set = function (k, v) {
     if (k.indexOf('r:') === 0) s().rates[+k.slice(2)] = v;
     else if (k.indexOf('a:') === 0) s().actual[+k.slice(2)] = v;
     else if (k.indexOf('p:') === 0) s().plan[+k.slice(2)] = v;
-    else if (k.indexOf('vo:') === 0) s().vrates[+k.slice(3)].order = v;
-    else if (k.indexOf('vc:') === 0) s().vrates[+k.slice(3)].out = v;
+    else if (k.indexOf('vp:') === 0) { var a = k.split(':'); CP.vrow(+a[1]).prices[+a[2]] = v; }
+    else if (k.indexOf('vc:') === 0) CP.vrow(+k.slice(3)).out = v;
     else s()[k] = v;
   };
 

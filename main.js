@@ -57,18 +57,40 @@
     rename: function (k) { var m = s().menu[+k], n = prompt('新しいメニュー名', m.name); if (n && n.trim()) m.name = n.trim(); },
     delete: function (k) { if (!confirm('追加メニューを削除しますか？（メモも削除されます）')) return 'nosave'; CP.snapshot('メニュー削除前'); delete s().extra[s().menu[+k].id]; s().menu.splice(+k, 1); },
     add: function () { var n = document.querySelector('#newname').value.trim(); if (n) s().menu.push({ id: Date.now(), name: n, visible: true }); },
-    // 空室清掃 基本料金表
-    vadd: function () { var el = document.querySelector('#newvrow'), n = el.value.trim(); if (n) s().vrates.push({ name: n, order: 0, out: 0, draft: true }); },
-    vdel: function (k) { if (!confirm('この料金行を削除しますか？')) return 'nosave'; CP.snapshot('空室料金行の削除前'); s().vrates.splice(+k, 1); },
-    vmove: function (k, v) { var l = s().vrates, i = +k, j = i + +v; if (j >= 0 && j < l.length) { var t = l[i]; l[i] = l[j]; l[j] = t; } },
-    vrename: function (k) { var r = s().vrates[+k], n = prompt('内容の名前', r.name); if (n && n.trim()) r.name = n.trim(); },
-    vdraft: function (k) { var r = s().vrates[+k]; r.draft = !r.draft; },
-    vapply: function (k) {
-      var r = s().vrates[+k];
-      if (!r.order) { alert('受注単価が未設定です。先に単価を設定してください。'); return 'nosave'; }
-      s().vacant = r.order; if (r.out) s().vcost = r.out; CP.pendingJump = 'vcalc';
+    // 料金表（空室清掃・新築）
+    vedit: function (k) { CP.ui.vedit = CP.ui.vedit === +k ? null : +k; },
+    vadd: function (g) {
+      var el = document.querySelector('#newv-' + g), n = el.value.trim(); if (!n) return 'nosave';
+      var id = CP.nextVid(s().vrates);
+      s().vrates.push({ id: id, g: g, name: n, unit: '', prices: [0], labels: [''], from: false, ask: false, plus: false, note: '', out: 0, draft: false });
+      CP.ui.vedit = id;
     },
-    vreset: function () { if (!confirm('空室清掃の料金表を初期値に戻しますか？')) return 'nosave'; CP.snapshot('空室料金表リセット前'); s().vrates = CP.clone(CP.VRATES_DEFAULT).map(function (r) { r.draft = !!r.draft; return r; }); },
+    vdel: function (k) { if (!confirm('この項目を削除しますか？')) return 'nosave'; CP.snapshot('料金表の項目削除前'); s().vrates = s().vrates.filter(function (r) { return r.id !== +k; }); if (CP.ui.vedit === +k) CP.ui.vedit = null; },
+    vmove: function (k, v) { // 同じ料金表の中で並べ替え
+      var l = s().vrates, r = CP.vrow(+k), i = l.indexOf(r), d = +v, j = i + d;
+      while (j >= 0 && j < l.length && l[j].g !== r.g) j += d;
+      if (j >= 0 && j < l.length) { l[i] = l[j]; l[j] = r; }
+    },
+    vrename: function (k) { var r = CP.vrow(+k), n = prompt('項目名', r.name); if (n && n.trim()) r.name = n.trim(); },
+    vunit: function (k) { var r = CP.vrow(+k), n = prompt('単位（例：1m、1個、1㎡。空欄で削除）', r.unit); if (n !== null) r.unit = n.trim(); },
+    vnote: function (k) { var r = CP.vrow(+k), n = prompt('備考（例：シロッコファンまで。空欄で削除）', r.note); if (n !== null) r.note = n.trim(); },
+    vflag: function (k, f) { var r = CP.vrow(+k); r[f] = !r[f]; },
+    vpadd: function (k) { var r = CP.vrow(+k); if (r.prices.length < 5) { r.prices.push(0); r.labels.push(''); } },
+    vlabel: function (k, i) { var r = CP.vrow(+k), n = prompt('この価格の名前（例：ノーマル。空欄で削除）', r.labels[+i] || ''); if (n !== null) r.labels[+i] = n.trim(); },
+    vpdel: function (k, i) { var r = CP.vrow(+k); r.prices.splice(+i, 1); r.labels.splice(+i, 1); },
+    vapply: function (k) {
+      var r = CP.vrow(+k); if (!r.prices[0]) { alert('単価が未設定です。'); return 'nosave'; }
+      if (r.g === 'new') { s().build = r.prices[0]; if (r.out) s().bcost = r.out; CP.pendingJump = 'bcalc'; }
+      else { s().vacant = r.prices[0]; if (r.out) s().vcost = r.out; CP.pendingJump = 'vcalc'; }
+    },
+    vreset: function (g) {
+      if (!confirm('この料金表を初期値に戻しますか？\n（現在の状態は「直前の状態に戻す」に保管されます）')) return 'nosave';
+      CP.snapshot('料金表リセット前');
+      var keep = s().vrates.filter(function (r) { return r.g !== g; });
+      var defs = CP.clone(CP.VRATES_DEFAULT).filter(function (r) { return r.g === g; });
+      var all = keep.concat(defs), seen = {}; all.forEach(function (r) { while (seen[r.id]) r.id = CP.nextVid(all); seen[r.id] = 1; });
+      s().vrates = all; CP.ui.vedit = null;
+    },
     // チェックリスト編集
     lmove: function (k, v) { var l = editableList(), i = +k, j = i + +v; if (j < 0 || j >= l.length) return; var t = l[i]; l[i] = l[j]; l[j] = t; remapChecks(CP.ui.list, function (x) { return x === i ? j : x === j ? i : x; }); },
     ldel: function (k) { if (!confirm('この項目を削除しますか？')) return 'nosave'; var l = editableList(), i = +k; CP.snapshot('チェック項目削除前'); l.splice(i, 1); remapChecks(CP.ui.list, function (x) { return x === i ? null : x > i ? x - 1 : x; }); },

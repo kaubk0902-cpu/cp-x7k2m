@@ -1,7 +1,7 @@
 /* CLEAN PILLAR PRO - 設定・初期データ
  * 料金・計算の初期値はここに集約。Ver.1.1の値をそのまま引き継いでいます。 */
 window.CP = {};
-CP.VERSION = '1.3.0';
+CP.VERSION = '1.4.0';
 CP.KEYS = { state: 'cp-v1', undo: 'cp-v1-undo', corrupt: 'cp-v1-corrupt' };
 
 CP.MENU_NAMES = ['経営計画・売上目標', '清掃料金表', '共用部清掃管理', '空室清掃管理', '業務用エアコン管理', '新築・リフォーム美装管理', '法人営業・新規顧客開拓', '公共入札', '経営戦略・新規事業'];
@@ -17,9 +17,45 @@ CP.RATE_DEFAULTS = [250, 4000, 5000, 7000, 45000, 30000, 30000];
 
 CP.OUTLOOK_2026 = 830; // 2026年売上見込み（万円）
 
-// 空室清掃 基本料金表の初期行（Ver.1.1の「清掃料金表」にあった3行をそのまま使用）
-// order=受注単価 / out=外注単価（0は未確定） / draft=true は「案」
-CP.VRATES_DEFAULT = [
+// ---- 料金表（空室清掃・新築）の初期行 ----
+// prices=受注単価（複数可） out=外注単価（0は未確定） from=「〜」 ask=「ASK」 plus=「＋」 unit=単位 note=備考 draft=「案」
+CP.VGROUPS = [
+  { g: 'base', title: '基本料金（間取り別）' },
+  { g: 'option', title: 'オプション料金' },
+  { g: 'new', title: '新築戸建・マンション' }
+];
+(function () {
+  var id = 100;
+  var vr = function (g, name, prices, o) {
+    o = o || {};
+    return { id: ++id, g: g, name: name, unit: o.unit || '', prices: prices, labels: o.labels || prices.map(function () { return ''; }), from: !!o.from, ask: !!o.ask, plus: !!o.plus, note: o.note || '', out: o.out || 0, draft: !!o.draft };
+  };
+  CP.VRATES_DEFAULT = [
+    vr('base', '1R・1K', [25000], { from: true }),
+    vr('base', '1LDK', [35000], { from: true }),
+    vr('base', '2LDK', [50000], { from: true }),
+    vr('base', '3LDK', [65000], { from: true }),
+    vr('base', '4LDK', [85000], { from: true }),
+    vr('base', '戸建', [10000], { ask: true, plus: true }),
+    vr('base', '戸建プラス', [10000], { plus: true, from: true }),
+    vr('option', 'オプション', [], { ask: true }),
+    vr('option', 'エアコン', [8000, 16000], { labels: ['ノーマル', 'お掃除機能付き'] }),
+    vr('option', 'レンジフード', [5000], { note: 'シロッコファンまで' }),
+    vr('option', 'エプロン', [3000]),
+    vr('option', '鏡磨き', [3000], { from: true }),
+    vr('option', '酷い汚れ1箇所', [5000], { from: true }),
+    vr('option', '酷い汚れ', [], { note: '追加料金あり' }),
+    vr('option', 'クロスクリーニング', [1000], { from: true }),
+    vr('option', 'コーキング', [1000], { unit: '1m' }),
+    vr('option', '網戸', [3000, 4000, 5000]),
+    vr('option', '剥離', [1500], { unit: '1平米' }),
+    vr('option', 'パッキン', [1000], { unit: '1個' }),
+    vr('new', '新築戸建・マンション', [800], { unit: '1㎡' }),
+    vr('new', '戸建', [10000], { plus: true })
+  ];
+})();
+// Ver.1.3.0 の初期行（未編集かどうかの判定用）
+CP.OLD_VRATES = [
   { name: '1K＋AC既存', order: 24000, out: 20000, draft: true },
   { name: '2LDK＋AC既存', order: 38000, out: 0, draft: false },
   { name: '1K案', order: 25000, out: 17500, draft: false }

@@ -45,10 +45,10 @@
   // ---- 2 清掃料金表 ----
   CP.pages[2] = function () {
     return sec('共用部料金表', CP.ratesTable()) +
-      sec('空室清掃', table(['内容', '受注', '外注'], s().vrates.map(function (r) {
-        return [esc(r.name), r.order ? yen(r.order) : '未確定', r.out ? yen(r.out) + (r.draft ? '（案）' : '') : '未確定'];
-      })) + '<p class="note">料金の変更は「空室清掃管理」の基本料金表で行えます。</p>' + CP.unknown()) +
+      sec('空室清掃', '<h4>基本料金（間取り別）</h4>' + CP.vgroupTable('base') + '<h4>オプション料金</h4>' + CP.vgroupTable('option') +
+        '<p class="note">料金の変更は「空室清掃管理」で行えます。</p>' + CP.unknown()) +
       sec('業務用AC・美装（案）', table(['内容', '受注', '外注'], [['天カセ4方向', '30,000円', '21,000円'], ['新築戸建／㎡', '500円', '350円']]) + CP.unknown()) +
+      sec('新築戸建・マンション', CP.vgroupTable('new') + '<p class="note">料金の変更は「新築・リフォーム美装管理」で行えます。</p>') +
       sec('特殊床（案）', table(['内容／㎡', '受注', '外注'], [['高圧洗浄', 400, 260], ['長尺床洗浄', 400, 260], ['洗浄＋ワックス', 450, 290], ['剥離＋ワックス', 900, 580]])) +
       sec('利益率基準', CP.judgment());
   };
@@ -81,27 +81,69 @@
       sec('10. 単価変更設定', CP.ratesEditor(), 'k10');
   };
 
-  // ---- 4 空室清掃 ----
-  // 基本料金表（ボタンで変更・行の追加削除ができる）。0円は「未確定」として扱う
-  CP.vacantEditor = function () {
-    var S = s();
-    var rows = S.vrates.map(function (r, i) {
-      var info = r.order > 0 && r.out > 0
-        ? '粗利益 ' + yen(r.order - r.out) + '（' + num(CP.margin(r.order, r.out)) + '%）'
-        : '0円は未確定として表示されます';
-      return '<div class="vrow"><h4>' + esc(r.name) + (r.draft ? ' <span class="tag">案</span>' : '') + '</h4>' +
-        step('vo:' + i, '受注単価', 500, 5000, '円') + step('vc:' + i, '外注単価', 500, 5000, '円') +
-        '<p class="note">' + info + '</p>' +
-        '<div class="mbtns">' + b('計算に反映', 'vapply|' + i) + b(r.draft ? '確定にする' : '案にする', 'vdraft|' + i) + '</div>' +
-        '<div class="mbtns">' + b('↑', 'vmove|' + i + '|-1') + b('↓', 'vmove|' + i + '|1') + b('名前', 'vrename|' + i) + b('削除', 'vdel|' + i) + '</div></div>';
-    }).join('');
-    return rows + '<input id="newvrow" type="text" placeholder="追加する内容（例：1LDK＋AC既存）">' + b('料金行を追加', 'vadd', true) + b('料金表を初期値に戻す', 'vreset', true);
+  // ---- 料金表（空室清掃・新築）----
+  // 表示用の料金文字列。例: 25,000円〜 / ASK ＋10,000円 / 7,000円 ／ 14,000円。0円は「未確定」
+  CP.vpriceText = function (r) {
+    var parts = [];
+    if (r.ask) parts.push('ASK');
+    if (r.prices.length) {
+      parts.push(r.prices.map(function (p, i) {
+        var lb = r.labels && r.labels[i] ? esc(r.labels[i]) + ' ' : '';
+        return lb + (p ? (r.plus ? '＋' : '') + yen(p) + (r.from ? '〜' : '') : '未確定');
+      }).join(' ／ '));
+    } else if (!r.ask) parts.push('未確定');
+    return parts.join(' ');
+  };
+  var vname = function (r) { return esc(r.name) + (r.unit ? '（' + esc(r.unit) + '）' : ''); };
+  var vstep = function (v) { return v < 5000 ? [100, 1000] : [500, 5000]; }; // 小さい金額は細かく、大きい金額は粗く
+  var vflagBtn = function (r, flag, onLabel, offLabel) { return b(r[flag] ? offLabel : onLabel, 'vflag|' + r.id + '|' + flag); };
+
+  CP.vitem = function (r) {
+    var open = CP.ui.vedit === r.id;
+    var h = '<div class="vrow"><div class="vhead"><b>' + vname(r) + '</b>' + (r.draft ? ' <span class="tag">案</span>' : '') + '</div>' +
+      '<div class="vprice">' + CP.vpriceText(r) + '</div>' +
+      (r.note ? '<p class="note">※' + esc(r.note) + '</p>' : '') +
+      (r.out ? '<p class="note">外注 ' + yen(r.out) + (r.prices[0] ? '（粗利益率 ' + num(CP.margin(r.prices[0], r.out)) + '%）' : '') + '</p>' : '') +
+      '<div class="mbtns">' + b(open ? '閉じる' : '編集', 'vedit|' + r.id) + '</div>';
+    if (open) {
+      var e = '<div class="vedit">';
+      r.prices.forEach(function (p, i) {
+        var z = vstep(p);
+        var title = (r.labels && r.labels[i]) ? esc(r.labels[i]) : (r.prices.length > 1 ? '価格' + (i + 1) : '価格');
+        e += step('vp:' + r.id + ':' + i, title, z[0], z[1], '円');
+        e += '<div class="mbtns">' + b('名前を付ける', 'vlabel|' + r.id + '|' + i) + (r.prices.length > 1 ? b('この価格を削除', 'vpdel|' + r.id + '|' + i) : '') + '</div>';
+      });
+      if (r.prices.length < 5) e += '<div class="mbtns">' + b('価格を追加', 'vpadd|' + r.id) + '</div>';
+      var zo = vstep(r.out);
+      e += step('vc:' + r.id, '外注単価（0円は未確定）', zo[0], zo[1], '円');
+      e += '<div class="mbtns">' + vflagBtn(r, 'from', '「〜」を付ける', '「〜」を外す') + vflagBtn(r, 'ask', '「ASK」を付ける', '「ASK」を外す') + vflagBtn(r, 'plus', '「＋」を付ける', '「＋」を外す') + b(r.draft ? '確定にする' : '案にする', 'vflag|' + r.id + '|draft') + '</div>';
+      e += '<div class="mbtns">' + b('名前', 'vrename|' + r.id) + b('単位', 'vunit|' + r.id) + b('備考', 'vnote|' + r.id) + '</div>';
+      var canApply = r.g === 'base' ? (!r.plus && !r.ask && r.prices.length && r.prices[0]) : (r.g === 'new' && /㎡/.test(r.unit) && r.prices[0]);
+      e += '<div class="mbtns">' + (canApply ? b('計算に反映', 'vapply|' + r.id) : '') + b('↑', 'vmove|' + r.id + '|-1') + b('↓', 'vmove|' + r.id + '|1') + b('削除', 'vdel|' + r.id) + '</div></div>';
+      h += e;
+    }
+    return h + '</div>';
+  };
+
+  // グループごとの編集画面（行の追加・初期値に戻す付き）
+  CP.vgroupEditor = function (g) {
+    var rows = s().vrates.filter(function (r) { return r.g === g; });
+    return rows.map(CP.vitem).join('') + (rows.length ? '' : '<p class="note">まだ項目がありません。</p>') +
+      '<input id="newv-' + g + '" type="text" placeholder="追加する項目名">' + b('項目を追加', 'vadd|' + g, true) + b('この料金表を初期値に戻す', 'vreset|' + g, true);
+  };
+
+  // 清掃料金表ページ用の閲覧表示（編集は各管理ページ）
+  CP.vgroupTable = function (g) {
+    return table(['内容', '料金'], s().vrates.filter(function (r) { return r.g === g; }).map(function (r) {
+      return [vname(r), CP.vpriceText(r) + (r.out ? '<br><small>外注 ' + yen(r.out) + '</small>' : '') + (r.note ? '<br><small>※' + esc(r.note) + '</small>' : '')];
+    }));
   };
 
   CP.pages[4] = function () {
     var S = s();
-    return sec('空室清掃 基本料金表', CP.vacantEditor() + CP.unknown()) +
-      sec('空室清掃利益計算', step('vacant', '受注額', 1000, 5000, '円') + step('vcost', '外注額（初期値は案）', 1000, 5000, '円') + profit(S.vacant, S.vcost) + b('コピー', 'copy|vacant', true) + b('リセット', 'reset|vacant,vcost', true), 'vcalc') +
+    return sec('空室清掃 基本料金表（間取り別）', CP.vgroupEditor('base') + CP.unknown()) +
+      sec('空室清掃 オプション料金', CP.vgroupEditor('option')) +
+      sec('空室清掃利益計算', step('vacant', '受注額', 1000, 5000, '円') + step('vcost', '外注額（案件ごとにボタンで変更。初期値は案）', 1000, 5000, '円') + profit(S.vacant, S.vcost) + b('コピー', 'copy|vacant', true) + b('リセット', 'reset|vacant,vcost', true), 'vcalc') +
       sec('既存実績', '1K＋AC 24,000円（5〜6時間）<br>2LDK＋AC 38,000円' + CP.unknown()) +
       sec('現地確認', check('vac'));
   };
@@ -116,7 +158,8 @@
   // ---- 6 新築・リフォーム美装 ----
   CP.pages[6] = function () {
     var S = s();
-    return sec('美装計算（初期単価は案）', step('barea', '面積', 1, 10, '㎡') + step('build', '受注平米単価', 10, 50, '円') + step('bcost', '外注平米単価', 10, 50, '円') + profit(S.barea * S.build, S.barea * S.bcost) + b('コピー', 'copy|build', true) + b('リセット', 'reset|barea,bcost,build', true)) +
+    return sec('新築戸建・マンション 基本料金表', CP.vgroupEditor('new')) +
+      sec('美装計算（初期単価は案）', step('barea', '面積', 1, 10, '㎡') + step('build', '受注平米単価', 10, 50, '円') + step('bcost', '外注平米単価', 10, 50, '円') + profit(S.barea * S.build, S.barea * S.bcost) + b('コピー', 'copy|build', true) + b('リセット', 'reset|barea,bcost,build', true), 'bcalc') +
       sec('現地確認', check('build')) + CP.unknown();
   };
 
